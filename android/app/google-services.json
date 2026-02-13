@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "449577883876",
+    "project_id": "nepalnest-cf420",
+    "storage_bucket": "nepalnest-cf420.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:449577883876:android:a455c6ad4d8256b86cb4f1",
+        "android_client_info": {
+          "package_name": "com.example.nepalnest"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC7KIDVEUSigeA8Ho6VVthvTrkj_xHQYuo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
