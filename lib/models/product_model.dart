@@ -1,12 +1,11 @@
-import 'package:nepalnest/models/category_model.dart';
-
 class Product {
+
   final int id;
   final String name;
   final String details;
-  final String price;
+  final double price;
   final String image;
-  final Category category;
+  final int category;
 
   Product({
     required this.id,
@@ -17,14 +16,48 @@ class Product {
     required this.category,
   });
 
+  // FROM JSON (API → Flutter)
   factory Product.fromJson(Map<String, dynamic> json) {
+
     return Product(
-      id: json['id'],
-      name: json['name'],
-      details: json['details'],
-      price: json['price'],
-      image: json['image'],
-      category: Category.fromJson(json['category']),
+
+      id: json['id'] ?? 0,
+
+      name: json['name'] ?? "",
+
+      details: json['details'] ?? "",
+
+      price: double.tryParse(
+        json['price'].toString()
+      ) ?? 0.0,
+
+      image: json['image'] ?? "",   // FULL Cloudinary URL
+
+      category: json['category'] ?? 0,
+
     );
+
   }
+
+  // TO JSON (Flutter → API)
+  Map<String, dynamic> toJson() {
+
+    return {
+
+      "id": id,
+
+      "name": name,
+
+      "details": details,
+
+      "price": price,
+
+      "image": image,
+
+      "category": category,
+
+    };
+
+  }
+
 }

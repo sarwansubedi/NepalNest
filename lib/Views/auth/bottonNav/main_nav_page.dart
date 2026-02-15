@@ -17,49 +17,76 @@ class MainNavigationPage extends StatefulWidget {
 }
 
 class _MainNavigationPageState extends State<MainNavigationPage> {
+
   int _currentIndex = 0;
 
-  // ❌ NO const here (IMPORTANT FIX)
   final List<Widget> _pages = [
+
     HomePage(),
+
     OrdersPage(),
+
     CartPage(),
+
     ProfilePage(),
+
   ];
 
   @override
   Widget build(BuildContext context) {
+
     return Scaffold(
+
       body: _pages[_currentIndex],
+
       bottomNavigationBar: BottomNavigationBar(
+
         currentIndex: _currentIndex,
+
         selectedItemColor: AppColors.primaryRed,
+
         unselectedItemColor: AppColors.textGray,
+
         type: BottomNavigationBarType.fixed,
+
         onTap: (index) {
+
           setState(() {
+
             _currentIndex = index;
+
           });
+
         },
+
         items: const [
+
           BottomNavigationBarItem(
             icon: Icon(Icons.home),
             label: 'Home',
           ),
+
           BottomNavigationBarItem(
             icon: Icon(Icons.receipt_long),
             label: 'Orders',
           ),
+
           BottomNavigationBarItem(
             icon: Icon(Icons.shopping_cart),
             label: 'Cart',
           ),
+
           BottomNavigationBarItem(
             icon: Icon(Icons.person),
             label: 'Profile',
           ),
+
         ],
+
       ),
+
     );
+
   }
+
 }

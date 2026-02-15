@@ -11,10 +11,12 @@ import 'cart_page.dart';
 import 'orders_page.dart';
 
 class ProfilePage extends StatefulWidget {
+
   const ProfilePage({super.key});
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
+
 }
 
 class _ProfilePageState extends State<ProfilePage> {
@@ -31,64 +33,104 @@ class _ProfilePageState extends State<ProfilePage> {
 
   String imagePath = "";
 
+
+
   @override
   void initState() {
+
     super.initState();
+
     loadProfile();
     loadImage();
+
   }
 
-  // LOAD PROFILE
+
+
+  // =========================
+  // LOAD PROFILE FROM FIREBASE
+  // =========================
+
   Future<void> loadProfile() async {
 
     if (user == null) return;
 
-    final doc = await FirebaseFirestore.instance
-        .collection("users")
-        .doc(user!.uid)
-        .get();
+    try {
 
-    if (doc.exists) {
+      final doc = await FirebaseFirestore.instance
+          .collection("users")
+          .doc(user!.uid)
+          .get();
 
-      nameController.text = doc["name"] ?? "";
-      phoneController.text = doc["phone"] ?? "";
-      addressController.text = doc["address"] ?? "";
+      if (doc.exists) {
 
-      setState(() {});
+        nameController.text = doc.data()?["name"] ?? "";
+        phoneController.text = doc.data()?["phone"] ?? "";
+        addressController.text = doc.data()?["address"] ?? "";
+
+        setState(() {});
+
+      }
+
+    } catch (e) {
+
+      debugPrint("Profile load error: $e");
+
     }
+
   }
 
-  // SAVE PROFILE
+
+
+  // =========================
+  // SAVE PROFILE TO FIREBASE
+  // =========================
+
   Future<void> saveProfile() async {
 
     if (user == null) return;
 
-    await FirebaseFirestore.instance
-        .collection("users")
-        .doc(user!.uid)
-        .update({
+    try {
 
-      "name": nameController.text,
-      "phone": phoneController.text,
-      "address": addressController.text,
+      await FirebaseFirestore.instance
+          .collection("users")
+          .doc(user!.uid)
+          .set({
 
-    });
+        "name": nameController.text,
+        "phone": phoneController.text,
+        "address": addressController.text,
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text("Profile updated successfully"),
-      ),
-    );
+      }, SetOptions(merge: true));
 
-    setState(() {
-      editName = false;
-      editPhone = false;
-      editAddress = false;
-    });
+      setState(() {
+
+        editName = false;
+        editPhone = false;
+        editAddress = false;
+
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Profile updated successfully"),
+        ),
+      );
+
+    } catch (e) {
+
+      debugPrint("Save error: $e");
+
+    }
 
   }
 
-  // PICK IMAGE
+
+
+  // =========================
+  // PICK PROFILE IMAGE
+  // =========================
+
   Future<void> pickImage() async {
 
     final picker = ImagePicker();
@@ -104,13 +146,21 @@ class _ProfilePageState extends State<ProfilePage> {
       await prefs.setString("profile_image", image.path);
 
       setState(() {
+
         imagePath = image.path;
+
       });
 
     }
+
   }
 
-  // LOAD IMAGE
+
+
+  // =========================
+  // LOAD PROFILE IMAGE
+  // =========================
+
   Future<void> loadImage() async {
 
     final prefs = await SharedPreferences.getInstance();
@@ -120,13 +170,22 @@ class _ProfilePageState extends State<ProfilePage> {
     if (path != null) {
 
       setState(() {
+
         imagePath = path;
+
       });
+
     }
+
   }
 
-  // EDITABLE TEXT
-  Widget buildEditableText(
+
+
+  // =========================
+  // EDITABLE TEXT FIELD
+  // =========================
+
+  Widget buildEditableField(
       String label,
       TextEditingController controller,
       bool isEditing,
@@ -163,17 +222,19 @@ class _ProfilePageState extends State<ProfilePage> {
                     ? TextField(
                         controller: controller,
                         autofocus: true,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                        ),
                         onSubmitted: (_) => saveProfile(),
                         decoration: const InputDecoration(
                           border: InputBorder.none,
                         ),
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                        ),
                       )
                     : Text(
-                        controller.text,
+                        controller.text.isEmpty
+                            ? "Not set"
+                            : controller.text,
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
@@ -187,10 +248,10 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
 
           IconButton(
-            icon: Icon(
+            icon: const Icon(
               Icons.edit,
-              size: 18,
               color: AppColors.primaryRed,
+              size: 18,
             ),
             onPressed: onEdit,
           ),
@@ -200,9 +261,15 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
 
     );
+
   }
 
+
+
+  // =========================
   // OPTION TILE
+  // =========================
+
   Widget buildOption(
       IconData icon,
       String title,
@@ -212,26 +279,26 @@ class _ProfilePageState extends State<ProfilePage> {
     return ListTile(
 
       leading: CircleAvatar(
-        backgroundColor: AppColors.primaryRed.withOpacity(0.1),
+        backgroundColor:
+            AppColors.primaryRed.withOpacity(0.1),
         child: Icon(
           icon,
           color: AppColors.primaryRed,
         ),
       ),
 
-      title: Text(
-        title,
-        style: const TextStyle(
-          fontWeight: FontWeight.w500,
-        ),
-      ),
+      title: Text(title),
 
-      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+      trailing:
+          const Icon(Icons.arrow_forward_ios, size: 16),
 
       onTap: onTap,
 
     );
+
   }
+
+
 
   @override
   Widget build(BuildContext context) {
@@ -244,7 +311,6 @@ class _ProfilePageState extends State<ProfilePage> {
         title: const Text("My Profile"),
         backgroundColor: AppColors.primaryRed,
         foregroundColor: Colors.white,
-        elevation: 0,
       ),
 
       body: SingleChildScrollView(
@@ -253,12 +319,13 @@ class _ProfilePageState extends State<ProfilePage> {
 
           children: [
 
-            // HEADER
+            // ================= HEADER =================
+
             Container(
 
               width: double.infinity,
-
-              padding: const EdgeInsets.symmetric(vertical: 20),
+              padding:
+                  const EdgeInsets.symmetric(vertical: 20),
 
               color: AppColors.primaryRed,
 
@@ -271,36 +338,57 @@ class _ProfilePageState extends State<ProfilePage> {
                     children: [
 
                       CircleAvatar(
+
                         radius: 50,
+
                         backgroundColor: Colors.white,
+
                         backgroundImage:
-                        imagePath.isNotEmpty
-                            ? FileImage(File(imagePath))
+                            imagePath.isNotEmpty
+                                ? FileImage(
+                                    File(imagePath))
+                                : null,
+
+                        child: imagePath.isEmpty
+                            ? const Icon(
+                                Icons.person,
+                                size: 50,
+                              )
                             : null,
-                        child:
-                        imagePath.isEmpty
-                            ? const Icon(Icons.person, size: 50)
-                            : null,
+
                       ),
 
                       Positioned(
+
                         bottom: 0,
                         right: 0,
+
                         child: GestureDetector(
+
                           onTap: pickImage,
+
                           child: Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: const BoxDecoration(
+
+                            padding:
+                                const EdgeInsets.all(6),
+
+                            decoration:
+                                const BoxDecoration(
                               color: Colors.white,
                               shape: BoxShape.circle,
                             ),
-                            child: Icon(
+
+                            child: const Icon(
                               Icons.camera_alt,
                               size: 18,
-                              color: AppColors.primaryRed,
+                              color:
+                                  AppColors.primaryRed,
                             ),
+
                           ),
+
                         ),
+
                       ),
 
                     ],
@@ -310,7 +398,9 @@ class _ProfilePageState extends State<ProfilePage> {
                   const SizedBox(height: 10),
 
                   Text(
-                    nameController.text,
+                    nameController.text.isEmpty
+                        ? "User"
+                        : nameController.text,
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 20,
@@ -324,7 +414,8 @@ class _ProfilePageState extends State<ProfilePage> {
 
             ),
 
-            // PROFILE CARD
+            // ================= PROFILE INFO =================
+
             Container(
 
               margin: const EdgeInsets.all(16),
@@ -333,18 +424,19 @@ class _ProfilePageState extends State<ProfilePage> {
 
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius:
+                    BorderRadius.circular(12),
               ),
 
               child: Column(
 
                 children: [
 
-                  buildEditableText(
+                  buildEditableField(
                     "Name",
                     nameController,
                     editName,
-                        () {
+                    () {
                       setState(() {
                         editName = true;
                       });
@@ -353,11 +445,11 @@ class _ProfilePageState extends State<ProfilePage> {
 
                   const Divider(),
 
-                  buildEditableText(
+                  buildEditableField(
                     "Phone",
                     phoneController,
                     editPhone,
-                        () {
+                    () {
                       setState(() {
                         editPhone = true;
                       });
@@ -366,11 +458,11 @@ class _ProfilePageState extends State<ProfilePage> {
 
                   const Divider(),
 
-                  buildEditableText(
+                  buildEditableField(
                     "Address",
                     addressController,
                     editAddress,
-                        () {
+                    () {
                       setState(() {
                         editAddress = true;
                       });
@@ -383,14 +475,17 @@ class _ProfilePageState extends State<ProfilePage> {
 
             ),
 
-            // OPTIONS CARD
+            // ================= OPTIONS =================
+
             Container(
 
-              margin: const EdgeInsets.symmetric(horizontal: 16),
+              margin:
+                  const EdgeInsets.symmetric(horizontal: 16),
 
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius:
+                    BorderRadius.circular(12),
               ),
 
               child: Column(
@@ -400,11 +495,12 @@ class _ProfilePageState extends State<ProfilePage> {
                   buildOption(
                     Icons.shopping_cart,
                     "My Cart",
-                        () {
+                    () {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => const CartPage(),
+                          builder: (_) =>
+                              const CartPage(),
                         ),
                       );
                     },
@@ -413,13 +509,14 @@ class _ProfilePageState extends State<ProfilePage> {
                   const Divider(),
 
                   buildOption(
-                    Icons.list,
+                    Icons.receipt_long,
                     "My Orders",
-                        () {
+                    () {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => const OrdersPage(),
+                          builder: (_) =>
+                              const OrdersPage(),
                         ),
                       );
                     },
@@ -428,17 +525,16 @@ class _ProfilePageState extends State<ProfilePage> {
                   const Divider(),
 
                   buildOption(
-                    Icons.star_rate,
+                    Icons.star,
                     "Review NepalNest",
-                        () {
-
-                      ScaffoldMessenger.of(context).showSnackBar(
+                    () {
+                      ScaffoldMessenger.of(context)
+                          .showSnackBar(
                         const SnackBar(
-                          content: Text(
-                              "Thank you for supporting NepalNest ❤️"),
+                          content:
+                              Text("Thanks for review ❤️"),
                         ),
                       );
-
                     },
                   ),
 
@@ -447,15 +543,14 @@ class _ProfilePageState extends State<ProfilePage> {
                   buildOption(
                     Icons.support_agent,
                     "Contact Us",
-                        () {
-
-                      ScaffoldMessenger.of(context).showSnackBar(
+                    () {
+                      ScaffoldMessenger.of(context)
+                          .showSnackBar(
                         const SnackBar(
                           content: Text(
-                              "Contact us at support@nepalnest.com"),
+                              "support@nepalnest.com"),
                         ),
                       );
-
                     },
                   ),
 

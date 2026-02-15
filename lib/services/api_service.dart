@@ -1,38 +1,79 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:nepalnest/models/category_model.dart';
-import 'package:nepalnest/models/product_model.dart';
+import '../models/category_model.dart';
+import '../models/product_model.dart';
 
 class ApiService {
-  // ✅ Render backend
-  static const String baseUrl =
-      "https://nepalnest-backend.onrender.com/api";
 
-  // ✅ For images (/media/...)
-  static const String imageBaseUrl =
+  static const String baseUrl =
       "https://nepalnest-backend.onrender.com";
 
-  // ===================== CATEGORIES =====================
+  // ================= CATEGORY =================
+
   static Future<List<Category>> fetchCategories() async {
-    final response = await http.get(Uri.parse("$baseUrl/categories/"));
 
-    if (response.statusCode == 200) {
-      final List data = jsonDecode(response.body);
-      return data.map((e) => Category.fromJson(e)).toList();
-    } else {
-      throw Exception("Failed to load categories");
+    try {
+
+      final response = await http.get(
+        Uri.parse("$baseUrl/api/categories/")
+      );
+
+      if (response.statusCode == 200) {
+
+        final List data =
+            jsonDecode(response.body);
+
+        return data
+            .map((json) =>
+                Category.fromJson(json))
+            .toList();
+
+      }
+
+      return [];
+
+    } catch (e) {
+
+      print("Category error: $e");
+
+      return [];
+
     }
+
   }
 
-  // ===================== PRODUCTS =====================
+  // ================= PRODUCTS =================
+
   static Future<List<Product>> fetchProducts() async {
-    final response = await http.get(Uri.parse("$baseUrl/products/"));
 
-    if (response.statusCode == 200) {
-      final List data = jsonDecode(response.body);
-      return data.map((e) => Product.fromJson(e)).toList();
-    } else {
-      throw Exception("Failed to load products");
+    try {
+
+      final response = await http.get(
+        Uri.parse("$baseUrl/api/products/")
+      );
+
+      if (response.statusCode == 200) {
+
+        final List data =
+            jsonDecode(response.body);
+
+        return data
+            .map((json) =>
+                Product.fromJson(json))
+            .toList();
+
+      }
+
+      return [];
+
+    } catch (e) {
+
+      print("Product error: $e");
+
+      return [];
+
     }
+
   }
+
 }
