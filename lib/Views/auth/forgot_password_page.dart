@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../viewmodels/auth_view_model.dart';
+import '../../services/auth_service.dart';
+import 'reset_password_page.dart';
 
 class ForgotPasswordPage extends StatefulWidget {
   const ForgotPasswordPage({super.key});
@@ -12,12 +13,45 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
   final TextEditingController emailController = TextEditingController();
 
-  final AuthViewModel authViewModel = AuthViewModel();
+  bool isLoading = false;
 
   @override
   void dispose() {
     emailController.dispose();
     super.dispose();
+  }
+
+  Future<void> requestResetOtp() async {
+    if (!formKey.currentState!.validate()) return;
+
+    setState(() {
+      isLoading = true;
+    });
+
+    final result = await AuthService.requestPasswordReset(
+      email: emailController.text.trim(),
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      isLoading = false;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(result['message'] ?? 'Something went wrong')),
+    );
+
+    if (result['success'] == true) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ResetPasswordPage(
+            email: emailController.text.trim(),
+          ),
+        ),
+      );
+    }
   }
 
   @override
@@ -26,7 +60,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       backgroundColor: Colors.grey.shade50,
       appBar: AppBar(
         title: const Text("Forgot Password"),
-        backgroundColor: Color(0xFF8B0000),
+        backgroundColor: const Color(0xFF8B0000),
         foregroundColor: Colors.white,
       ),
       body: Center(
@@ -42,9 +76,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                     size: 100,
                     color: Color(0xFF9B2525),
                   ),
-
                   const SizedBox(height: 20),
-
                   const Text(
                     "Reset your password",
                     style: TextStyle(
@@ -53,59 +85,45 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                       color: Color(0xFF9B2525),
                     ),
                   ),
-
                   const SizedBox(height: 10),
-
                   Text(
-                    "Enter your registered email and we will send you a password reset link.",
+                    "Enter your registered email and we will send you an OTP to reset your password.",
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.grey.shade600),
                   ),
-
                   const SizedBox(height: 30),
-
                   TextFormField(
                     controller: emailController,
-                    validator: (value) =>
-                        value == null || value.isEmpty
-                            ? "Email is required"
-                            : null,
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return "Email is required";
+                      }
+                      if (!value.contains("@")) {
+                        return "Enter a valid email";
+                      }
+                      return null;
+                    },
                     decoration: const InputDecoration(
                       border: OutlineInputBorder(),
                       labelText: "Email",
                     ),
                   ),
-
                   const SizedBox(height: 20),
-
                   SizedBox(
                     width: double.infinity,
                     height: 50,
                     child: ElevatedButton(
-                      onPressed: () async {
-                        if (!formKey.currentState!.validate()) return;
-
-                        String status =
-                            await authViewModel.resetPassword(
-                          emailController.text.trim(),
-                        );
-
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(status)),
-                        );
-
-                        if (status.startsWith("Password reset email sent")) {
-                          Navigator.pop(context);
-                        }
-                      },
+                      onPressed: isLoading ? null : requestResetOtp,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Color(0xFF8B0000),
+                        backgroundColor: const Color(0xFF8B0000),
                         foregroundColor: Colors.white,
                       ),
-                      child: const Text(
-                        "Send Reset Link",
-                        style: TextStyle(fontSize: 16),
-                      ),
+                      child: isLoading
+                          ? const CircularProgressIndicator(color: Colors.white)
+                          : const Text(
+                              "Send OTP",
+                              style: TextStyle(fontSize: 16),
+                            ),
                     ),
                   ),
                 ],

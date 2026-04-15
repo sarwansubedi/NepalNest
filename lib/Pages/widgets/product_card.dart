@@ -125,7 +125,7 @@ class ProductCard extends StatelessWidget {
                 // PRODUCT DETAILS
                 Text(
 
-                  product.details,
+                  product.description,
 
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,

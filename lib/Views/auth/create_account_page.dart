@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:nepalnest/viewmodels/auth_view_model.dart';
+import 'package:nepalnest/services/auth_service.dart';
+import 'package:nepalnest/Views/auth/verify_otp_page.dart';
 
 class CreateAccountPage extends StatefulWidget {
   const CreateAccountPage({super.key});
@@ -9,7 +10,6 @@ class CreateAccountPage extends StatefulWidget {
 }
 
 class _CreateAccountPageState extends State<CreateAccountPage> {
-
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
 
   final TextEditingController nameController = TextEditingController();
@@ -18,10 +18,8 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
   final TextEditingController phoneController = TextEditingController();
   final TextEditingController addressController = TextEditingController();
 
-  final AuthViewModel authViewModel = AuthViewModel();
-
-  // confirmation checkbox
   bool isContactConfirmed = false;
+  bool isLoading = false;
 
   @override
   void dispose() {
@@ -33,7 +31,6 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
     super.dispose();
   }
 
-  // reusable label
   Widget buildLabel(String text) {
     return Align(
       alignment: Alignment.centerLeft,
@@ -48,7 +45,6 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
     );
   }
 
-  // reusable textfield
   Widget buildField({
     required TextEditingController controller,
     required String hint,
@@ -70,39 +66,75 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
     );
   }
 
+  Future<void> createAccount() async {
+    if (!formKey.currentState!.validate()) return;
+
+    if (!isContactConfirmed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            "Please confirm your phone number and address before continuing 😊",
+          ),
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      isLoading = true;
+    });
+
+    final result = await AuthService.signup(
+      fullName: nameController.text.trim(),
+      email: emailController.text.trim(),
+      phone: phoneController.text.trim(),
+      address: addressController.text.trim(),
+      password: passwordController.text.trim(),
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      isLoading = false;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(result['message'] ?? 'Something went wrong')),
+    );
+
+    if (result['success'] == true) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => VerifyOtpPage(
+            email: emailController.text.trim(),
+          ),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-
     return Scaffold(
-
       appBar: AppBar(
         title: const Text("Create Account"),
         backgroundColor: const Color(0xFF8B0000),
         foregroundColor: Colors.white,
       ),
-
       body: SingleChildScrollView(
-
         child: Form(
-
           key: formKey,
-
           child: Padding(
-
             padding: const EdgeInsets.all(16),
-
             child: Column(
-
               children: [
-
                 Image.asset(
                   "images/image_signup.png",
                   height: 280,
                 ),
-
                 const SizedBox(height: 10),
 
-                // NAME
                 buildLabel("Full Name"),
                 const SizedBox(height: 5),
                 buildField(
@@ -113,7 +145,6 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
 
                 const SizedBox(height: 15),
 
-                // EMAIL
                 buildLabel("Email Address"),
                 const SizedBox(height: 5),
                 buildField(
@@ -125,7 +156,6 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
 
                 const SizedBox(height: 15),
 
-                // PHONE
                 buildLabel("Phone Number"),
                 const SizedBox(height: 5),
                 buildField(
@@ -137,18 +167,17 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
 
                 const SizedBox(height: 15),
 
-                // ADDRESS
                 buildLabel("Address"),
                 const SizedBox(height: 5),
                 buildField(
                   controller: addressController,
-                  hint: "Sample: 2324 stree rd city, new york, 12345,united states",
+                  hint:
+                      "Sample: 2324 stree rd city, new york, 12345,united states",
                   validatorText: "Address required",
                 ),
 
                 const SizedBox(height: 15),
 
-                // PASSWORD
                 buildLabel("Password"),
                 const SizedBox(height: 5),
                 buildField(
@@ -160,7 +189,6 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
 
                 const SizedBox(height: 15),
 
-                // CONFIRMATION CHECKBOX
                 CheckboxListTile(
                   value: isContactConfirmed,
                   onChanged: (value) {
@@ -180,74 +208,28 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
 
                 const SizedBox(height: 15),
 
-                // BUTTON
                 SizedBox(
                   width: double.infinity,
                   height: 50,
-
                   child: ElevatedButton(
-
-                    onPressed: () async {
-
-                      if (!formKey.currentState!.validate()) return;
-
-                      if (!isContactConfirmed) {
-
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              "Please confirm your phone number and address before continuing 😊",
-                            ),
-                          ),
-                        );
-
-                        return;
-                      }
-
-                      String status = await authViewModel.signup(
-                        nameController.text.trim(),
-                        emailController.text.trim(),
-                        passwordController.text.trim(),
-                        phoneController.text.trim(),
-                        addressController.text.trim(),
-                      );
-
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(status)),
-                      );
-
-                      if (status.startsWith("SignUp Successful")) {
-                        Navigator.pop(context);
-                      }
-
-                    },
-
+                    onPressed: isLoading ? null : createAccount,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF8B0000),
                       foregroundColor: Colors.white,
                     ),
-
-                    child: const Text(
-                      "Create Account",
-                      style: TextStyle(fontSize: 16),
-                    ),
-
+                    child: isLoading
+                        ? const CircularProgressIndicator(color: Colors.white)
+                        : const Text(
+                            "Create Account",
+                            style: TextStyle(fontSize: 16),
+                          ),
                   ),
-
                 ),
-
               ],
-
             ),
-
           ),
-
         ),
-
       ),
-
     );
-
   }
-
 }

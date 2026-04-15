@@ -1,10 +1,10 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import '../services/auth_service.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 
 class AuthViewModel {
-
-  final FirebaseAuth _auth = FirebaseAuth.instance;
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  static const String baseUrl =
+      "https://nepalnest-backend.onrender.com/api";
 
   // ================= SIGN UP =================
   Future<String> signup(
@@ -14,111 +14,91 @@ class AuthViewModel {
     String phone,
     String address,
   ) async {
-
     try {
-
-      // Create Firebase Auth user
-      UserCredential credential =
-          await _auth.createUserWithEmailAndPassword(
-        email: email.trim(),
-        password: password.trim(),
+      final response = await http.post(
+        Uri.parse("$baseUrl/signup/"),
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode({
+          "full_name": name.trim(),
+          "email": email.trim(),
+          "phone": phone.trim(),
+          "address": address.trim(),
+          "password": password.trim(),
+        }),
       );
 
-      final user = credential.user;
+      final data = jsonDecode(response.body);
 
-      if (user == null) return "SignUp Failed";
-
-      // Send email verification
-      await user.sendEmailVerification();
-
-      // Save user data in Firestore
-      await _firestore.collection("users").doc(user.uid).set({
-
-        "uid": user.uid,
-
-        "name": name.trim(),
-
-        "email": email.trim(),
-
-        "phone": phone.trim(),        // NEW FIELD
-
-        "address": address.trim(),    // NEW FIELD
-
-        "createdAt": FieldValue.serverTimestamp(),
-
-      });
-
-      return "SignUp Successful. Please verify your email.";
-
-    } on FirebaseAuthException catch (e) {
-
-      return e.message ?? "SignUp Failed";
-
+      if (response.statusCode == 201) {
+        return data["message"] ?? "SignUp Successful";
+      } else {
+        if (data is Map) {
+          if (data["email"] != null) {
+            return data["email"][0].toString();
+          }
+          if (data["password"] != null) {
+            return data["password"][0].toString();
+          }
+          if (data["full_name"] != null) {
+            return data["full_name"][0].toString();
+          }
+          if (data["phone"] != null) {
+            return data["phone"][0].toString();
+          }
+          if (data["address"] != null) {
+            return data["address"][0].toString();
+          }
+          if (data["error"] != null) {
+            return data["error"].toString();
+          }
+        }
+        return "SignUp Failed";
+      }
     } catch (e) {
-
-      return "Error: $e";
-
+      return "Server error: $e";
     }
   }
-
 
   // ================= LOGIN =================
   Future<String> login(String email, String password) async {
+    final result = await AuthService.login(
+      email: email.trim(),
+      password: password.trim(),
+    );
 
-    try {
-
-      UserCredential credential =
-          await _auth.signInWithEmailAndPassword(
-        email: email.trim(),
-        password: password.trim(),
-      );
-
-      final user = credential.user;
-
-      if (user == null) return "Login Failed";
-
-      if (!user.emailVerified) {
-
-        await _auth.signOut();
-
-        return "Please verify your email before login.";
-
-      }
-
+    if (result["success"] == true) {
       return "Login Successful";
-
-    } on FirebaseAuthException catch (e) {
-
-      return e.message ?? "Login Failed";
-
+    } else {
+      return result["message"] ?? "Login Failed";
     }
   }
-
 
   // ================= FORGOT PASSWORD =================
   Future<String> resetPassword(String email) async {
-
     try {
-
-      await _auth.sendPasswordResetEmail(
-        email: email.trim(),
+      final response = await http.post(
+        Uri.parse("$baseUrl/forgot-password/"),
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode({
+          "email": email.trim(),
+          "new_password": "12345678",
+        }),
       );
 
-      return "Password reset email sent. Check your inbox.";
+      final data = jsonDecode(response.body);
 
-    } on FirebaseAuthException catch (e) {
-
-      return e.message ?? "Failed to send reset email";
-
+      if (response.statusCode == 200) {
+        return data["message"] ?? "Password reset successful";
+      } else {
+        return data["error"] ?? "Failed to reset password";
+      }
+    } catch (e) {
+      return "Server error: $e";
     }
   }
 
-
   // ================= LOGOUT =================
   Future<void> logout() async {
-
-    await _auth.signOut();
-
+    await AuthService.logout();
   }
-
 }
