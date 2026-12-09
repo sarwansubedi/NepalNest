@@ -170,8 +170,8 @@ Make sure you have installed:
 ### Clone the Repository
 
 ```bash
-git clone <your-repository-url>
-cd nepalnest
+git clone https://github.com/sarwansubedi/NepalNest.git
+cd NepalNest
 ```
 
 ### Install Dependencies
